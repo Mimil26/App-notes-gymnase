@@ -452,7 +452,21 @@ function upRow(u) {
   return `<button class="row" data-act="${n < 0 ? 'upgrade' : 'upedit'}" data-v="${u.id}" style="min-height:58px">
     <i style="width:10px;height:10px;border-radius:5px;background:#0066D6;display:block;flex:none"></i>
     <span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(u.title) || TYPE_NAME[u.type]}</span><span class="muted" style="font-size:13px">${subjLabel(u)} · ${tlabel(u)} · ${fdate(u.date)}</span></span>
-    ${right}${chev}</button>`;
+    ${n >= 0 ? upTarget(u) : ''}${right}${chev}</button>`;
+}
+function upTarget(u) {
+  const g = { subject: u.subject, domain: u.subject === 'chim' ? u.domain || 'DF' : u.subject === 'bio' ? 'OS' : undefined, type: u.type, group: u.group };
+  const view = viewOf(g), gs = semGrades(), cur = viewAvg(view, gs);
+  if (!cur) return '';
+  const t = target(view, gs, g);
+  if (!t) return '';
+  let val = t.need, color = '#0066D6', label = `Note à viser ${t.need !== null ? t.need.toFixed(1) : ''} pour passer à ${t.goal.toFixed(1)}`;
+  if (val === null) {
+    for (let k = 10; k <= 60 && val === null; k++) { const r = viewAvg(view, gs.concat([{ ...g, value: k / 10, date: '9999-12-31', created: Infinity }])); if (r && r.rounded >= cur.rounded) val = k / 10; }
+    color = '#C45A00'; label = `Note à viser ${val !== null ? val.toFixed(1) : ''} pour garder ${cur.rounded.toFixed(1)}`;
+  }
+  if (val === null) return '';
+  return `<span aria-label="${label}" style="display:flex;align-items:center;gap:5px;color:${color};flex:none"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="10" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg><b style="font-size:22px;letter-spacing:-.3px">${val.toFixed(1)}</b></span>`;
 }
 
 function calHTML() {
