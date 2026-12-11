@@ -125,7 +125,8 @@ const SUBJECTS = [
   ['chim','Chimie'],['bio','Biologie'],['phys','Physique'],['hist','Histoire'],['eco','Économie et droit'],['mus','Musique']
 ];
 const SUBJ_NAME = Object.fromEntries(SUBJECTS);
-const TYPE_NAME = { TS: 'Test significatif', TA: 'Test assimilé', Triolet: 'Triolet', TP: 'Travaux pratiques' };
+const TYPE_NAME = { TS: 'Test significatif', TA: 'Test assimilé', Triolet: 'Triolet', Groupe: 'Groupe', TP: 'Travaux pratiques' };
+const groupKey = (g) => String(g.group || '').trim().toLowerCase();
 // Les 11 disciplines du bulletin
 const VIEWS = [
   ['fr','Français'],['de','Allemand'],['en','Anglais'],['math','Maths'],['info','Informatique'],
@@ -151,6 +152,9 @@ function bucket(grades, tpGrouped) {
     if (chunk.length < 3) provisional = true;
     items.push(mean(chunk.map((g) => g.value)));
   }
+  const groups = {};
+  of('Groupe').forEach((g) => { (groups[groupKey(g)] = groups[groupKey(g)] || []).push(g.value); });
+  Object.values(groups).forEach((vals) => items.push(mean(vals)));
   const tp = of('TP');
   if (tp.length) { if (tpGrouped) items.push(mean(tp.map((g) => g.value))); else tp.forEach((g) => items.push(g.value)); }
   return items.length ? { exact: mean(items), provisional, count: grades.length } : null;
@@ -275,9 +279,9 @@ function homeHTML() {
 }
 
 function gradeRow(g) {
-  const meta = [fdate(g.date), g.type + (g.subject === 'chim' ? ' ' + g.domain : g.subject === 'bio' ? ' bio' : ''), g.type === 'TP' && g.tot ? `${f2(g.pts)}/${f2(g.tot)} pts` : ''].filter(Boolean).join(' · ');
+  const meta = [fdate(g.date), tlabel(g) + (g.subject === 'chim' ? ' ' + g.domain : g.subject === 'bio' ? ' bio' : ''), g.type === 'TP' && g.tot ? `${f2(g.pts)}/${f2(g.tot)} pts` : ''].filter(Boolean).join(' · ');
   return `<button class="row" data-act="edit" data-v="${g.id}" style="min-height:58px">
-    <span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(g.title) || TYPE_NAME[g.type]}</span><span class="muted" style="font-size:13px">${meta}</span></span>
+    <span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(g.title) || (g.type === 'Groupe' && g.group ? esc(g.group) : TYPE_NAME[g.type])}</span><span class="muted" style="font-size:13px">${meta}</span></span>
     <b style="font-size:17px" class="${g.value < 4 ? 'low' : 'ok'}">${f2(g.value)}</b></button>`;
 }
 
@@ -286,6 +290,12 @@ function section(title, right, list) {
   return `<div class="sec cap"><span>${title}</span><span>${right || ''}</span></div><div class="list">${list.sort(byDate).reverse().map(gradeRow).join('')}</div>`;
 }
 
+const tlabel = (g) => (g.type === 'Groupe' && g.group ? 'Groupe « ' + esc(g.group) + ' »' : g.type);
+function groupSections(list, p) {
+  const by = {};
+  list.forEach((g) => { const k = groupKey(g); (by[k] = by[k] || { name: String(g.group || 'Sans nom').trim(), gs: [] }).gs.push(g); });
+  return Object.values(by).map((x) => section(p + 'Groupe · ' + esc(x.name), 'moy. ' + f2(mean(x.gs.map((g) => g.value))) + ' = 1 TS', x.gs)).join('');
+}
 function sectionsFor(grades, label, tpGrouped) {
   const of = (t) => grades.filter((g) => g.type === t);
   const ta = of('TA'), tri = of('Triolet'), tp = of('TP');
@@ -293,6 +303,7 @@ function sectionsFor(grades, label, tpGrouped) {
   return section(p + 'Tests significatifs', '', of('TS')) +
     section(p + 'Tests assimilés', ta.length ? 'moy. ' + f1(mean(ta.map((g) => g.value))) + ' = 1 TS' : '', ta) +
     section(p + 'Triolets', tri.length % 3 ? tri.length % 3 + '/3 · provisoire' : '3 = 1 TS', tri) +
+    groupSections(of('Groupe'), p) +
     section(p + 'Travaux pratiques', tp.length && tpGrouped ? 'moy. ' + f1(mean(tp.map((g) => g.value))) + ' = 1 note' : '', tp);
 }
 
@@ -431,7 +442,7 @@ function calGradeRow(g) {
   return `<button class="row" data-act="edit" data-v="${g.id}" style="min-height:62px">
     <span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0">
       <b style="font-size:16px;font-weight:600">${esc(VIEW_NAME[viewOf(g)])}</b>
-      <span class="muted" style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${g.title ? esc(g.title) + ' · ' + g.type : TYPE_NAME[g.type]}${g.type === 'TP' && g.tot ? ` · ${f2(g.pts)}/${f2(g.tot)} pts` : ''}</span></span>
+      <span class="muted" style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${g.title ? esc(g.title) + ' · ' + tlabel(g) : g.type === 'Groupe' ? tlabel(g) : TYPE_NAME[g.type]}${g.type === 'TP' && g.tot ? ` · ${f2(g.pts)}/${f2(g.tot)} pts` : ''}</span></span>
     ${arrow}
     <b style="font-size:20px;min-width:40px;text-align:right" class="${g.value < 4 ? 'low' : 'ok'}">${f2(g.value)}</b></button>`;
 }
@@ -440,7 +451,7 @@ function upRow(u) {
   const right = n < 0 ? '<b class="blue" style="font-size:14px">Entrer la note</b>' : `<span class="muted" style="font-size:14px">${n === 0 ? 'Aujourd’hui' : n === 1 ? 'Demain' : 'Dans ' + n + ' j'}</span>`;
   return `<button class="row" data-act="${n < 0 ? 'upgrade' : 'upedit'}" data-v="${u.id}" style="min-height:58px">
     <i style="width:10px;height:10px;border-radius:5px;background:#0066D6;display:block;flex:none"></i>
-    <span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(u.title) || TYPE_NAME[u.type]}</span><span class="muted" style="font-size:13px">${subjLabel(u)} · ${u.type} · ${fdate(u.date)}</span></span>
+    <span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(u.title) || TYPE_NAME[u.type]}</span><span class="muted" style="font-size:13px">${subjLabel(u)} · ${tlabel(u)} · ${fdate(u.date)}</span></span>
     ${right}${chev}</button>`;
 }
 
@@ -491,7 +502,7 @@ function calHTML() {
 // ---------- Feuille d'ajout ----------
 function openSheet(g, presetView, kind) {
   if (kind === 'upcoming') form = g ? { ...g, kind } : { kind, id: null, subject: 'fr', domain: 'DF', type: 'TS', title: '', date: cal.sel >= todayISO() ? cal.sel : '' };
-  else if (kind === 'fromUp') form = { kind: 'grade', id: null, subject: g.subject, domain: g.domain || 'DF', type: g.type, title: g.title, date: g.date, value: '', pts: '', tot: '', fromUp: g.id };
+  else if (kind === 'fromUp') form = { kind: 'grade', id: null, subject: g.subject, domain: g.domain || 'DF', type: g.type, group: g.group || '', title: g.title, date: g.date, value: '', pts: '', tot: '', fromUp: g.id };
   else if (g) form = { ...g, kind: 'grade' };
   else {
     const map = { chimDF: ['chim', 'DF'], os: ['bio', 'OS'] };
@@ -504,6 +515,7 @@ function openSheet(g, presetView, kind) {
 function closeSheet() { document.body.classList.remove('sheet-open'); }
 
 function formValue() {
+  if (form.type === 'Groupe' && !String(form.group || '').trim()) return null;
   if (form.type === 'TP') {
     const p = parseFloat(String(form.pts).replace(',', '.')), t = parseFloat(String(form.tot).replace(',', '.'));
     if (!(t > 0) || !(p >= 0) || p > t) return null;
@@ -512,11 +524,23 @@ function formValue() {
   const v = parseFloat(String(form.value).replace(',', '.'));
   return v >= 1 && v <= 6 ? v : null;
 }
+function groupField() {
+  const seen = {};
+  S.grades.concat(S.upcoming).filter((g) => g.type === 'Groupe' && g.subject === form.subject && (form.subject !== 'chim' || g.domain === form.domain) && g.group)
+    .forEach((g) => { seen[groupKey(g)] = String(g.group).trim(); });
+  const names = Object.values(seen);
+  return `<div class="list">
+    <label class="field"><span>Nom du groupe</span><input id="fGroup" type="text" placeholder="ex. Poésie" value="${esc(form.group || '')}" style="width:55%;font-weight:600;color:#000"></label>
+    ${names.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px 12px">${names.map((n) => `<button data-act="fgroup" data-v="${esc(n)}" style="padding:7px 12px;border-radius:16px;font-size:14px;font-weight:600;background:${groupKey({ group: n }) === groupKey(form) ? '#0066D6' : '#EEEEF0'};color:${groupKey({ group: n }) === groupKey(form) ? '#fff' : '#0066D6'}">${esc(n)}</button>`).join('')}</div>` : ''}
+  </div>
+  <p class="muted" style="margin:-6px 4px 0;font-size:13px;line-height:1.4">Toutes les notes du même groupe sont moyennées ensemble et comptent comme 1 TS.</p>`;
+}
 function formGrade() {
   const v = formValue(); if (v === null) return null;
   const g = { id: form.id || 'g' + Date.now() + Math.random().toString(36).slice(2, 6), sem: form.sem || S.cur,
     subject: form.subject, type: form.type, title: (form.title || '').trim(), date: form.date || '', value: v, created: form.created || Date.now() };
   if (form.subject === 'chim') g.domain = form.domain; if (form.subject === 'bio') g.domain = 'OS';
+  if (form.type === 'Groupe') g.group = String(form.group || '').trim();
   if (form.type === 'TP') { g.pts = parseFloat(String(form.pts).replace(',', '.')); g.tot = parseFloat(String(form.tot).replace(',', '.')); }
   return g;
 }
@@ -531,7 +555,7 @@ function previewText() {
 function renderSheet() {
   const canTP = form.subject === 'chim' || form.subject === 'bio';
   if (!canTP && form.type === 'TP') form.type = 'TS';
-  const types = ['TS', 'TA', 'Triolet'].concat(canTP ? ['TP'] : []);
+  const types = ['TS', 'TA', 'Triolet', 'Groupe'].concat(canTP ? ['TP'] : []);
   const isUp = form.kind === 'upcoming';
   const pv = isUp ? null : previewText(); const valid = isUp ? !!form.date : formValue() !== null;
   $('#sheet').innerHTML = `
@@ -550,9 +574,10 @@ function renderSheet() {
     <div style="display:flex;flex-direction:column;gap:6px">
       <div class="cap" style="padding:0 4px">Type de test</div>
       <div class="seg" style="grid-template-columns:repeat(${types.length},minmax(0,1fr));padding:3px;border-radius:12px;background:#E3E3E8">
-        ${types.map((k) => `<button data-act="ftype" data-v="${k}" class="${form.type === k ? 'on' : ''}" style="height:36px;font-size:14px">${k}</button>`).join('')}
+        ${types.map((k) => `<button data-act="ftype" data-v="${k}" class="${form.type === k ? 'on' : ''}" style="height:36px;font-size:${types.length > 4 ? 13 : 14}px">${k}</button>`).join('')}
       </div>
     </div>
+    ${form.type === 'Groupe' ? groupField() : ''}
     <div class="list">
       <label class="field"><span>Sujet</span><input id="fTitle" type="text" placeholder="optionnel" value="${esc(form.title)}" style="width:60%"></label>
       <label class="field"><span>${isUp ? 'Date du test' : 'Date de l’évaluation'}</span><input id="fDate" type="date" value="${esc(form.date)}" style="min-width:120px;color:#0066D6"></label>
@@ -579,6 +604,7 @@ function saveUpcoming() {
   if (!form.date) return;
   const u = { id: form.id || 'u' + Date.now() + Math.random().toString(36).slice(2, 6), subject: form.subject, type: form.type, title: (form.title || '').trim(), date: form.date };
   if (form.subject === 'chim') u.domain = form.domain; if (form.subject === 'bio') u.domain = 'OS';
+  if (form.type === 'Groupe' && String(form.group || '').trim()) u.group = String(form.group).trim();
   const i = S.upcoming.findIndex((x) => x.id === u.id);
   if (i >= 0) S.upcoming[i] = u; else S.upcoming.push(u);
   save(); closeSheet();
@@ -689,6 +715,7 @@ document.addEventListener('click', (e) => {
   else if (act === 'upgrade') openSheet(S.upcoming.find((u) => u.id === v), null, 'fromUp');
   else if (act === 'day') { cal.sel = v; render(); }
   else if (act === 'month') { const d = new Date(cal.y, cal.m + Number(v), 1); cal.y = d.getFullYear(); cal.m = d.getMonth(); render(); }
+  else if (act === 'fgroup') { form.group = v; renderSheet(); }
   else if (act === 'ftype') { form.type = v; renderSheet(); }
   else if (act === 'fdom') { form.domain = v; renderSheet(); }
   else if (act === 'ttype') { tgt.type = v; render(); }
@@ -713,7 +740,7 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('input', (e) => {
   const id = e.target.id; if (!form) return;
-  const map = { fTitle: 'title', fDate: 'date', fValue: 'value', fPts: 'pts', fTot: 'tot' };
+  const map = { fGroup: 'group', fTitle: 'title', fDate: 'date', fValue: 'value', fPts: 'pts', fTot: 'tot' };
   if (map[id]) { form[map[id]] = e.target.value; refreshPreview(); }
 });
 document.addEventListener('change', (e) => {
