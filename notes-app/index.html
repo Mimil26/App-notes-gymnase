@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Notes">
+<meta name="theme-color" content="#F2F2F7">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Notes — app</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#F2F2F7;color:#000;font-family:-apple-system,"SF Pro Text","Helvetica Neue",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;overscroll-behavior-y:none}
+button,input,select{font-family:inherit;font-size:16px;color:inherit}
+button{border:0;background:none;cursor:pointer;padding:0}
+input,select{border:0;outline:none;background:transparent}
+.muted{color:#6C6C70}.ok{color:#1E7B34}.low{color:#B54A00}.blue{color:#0066D6}
+#app{padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 120px);max-width:560px;margin:0 auto}
+.cap{font-size:13px;font-weight:600;color:#6C6C70;letter-spacing:.2px;text-transform:uppercase}
+h1{margin:2px 0 0;font-size:34px;font-weight:700;letter-spacing:-.4px}
+.card{background:#fff;border-radius:22px;padding:18px}
+.list{background:#fff;border-radius:20px;overflow:hidden}
+.row{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 14px 8px 16px;border-bottom:.5px solid #E5E5EA;width:100%;text-align:left}
+.row:last-child{border-bottom:0}
+.row:active{background:#F2F2F7}
+.pill{min-width:46px;text-align:center;padding:3px 8px;border-radius:9px;font-size:15px;font-weight:700}
+.pill.ok{background:#E3F4E7}.pill.low{background:#FDEBDD}.pill.none{background:#F2F2F7;color:#8E8E93}
+.chev{width:8px;height:13px;flex:none}
+.sec{margin:22px 4px 8px;display:flex;justify-content:space-between}
+.bar{position:relative;height:8px;border-radius:4px;background:#E5E5EA}
+.bar>i{display:block;height:8px;border-radius:4px;background:#34C759;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.bar>b{position:absolute;top:-3px;width:2px;height:14px;border-radius:1px;background:#1C1C1E}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.seg{display:grid;gap:2px;padding:2px;background:#E9E9EE;border-radius:10px}
+.seg button{height:32px;border-radius:8px;font-size:13px;font-weight:600;color:#3A3A3C}
+.seg button.on{background:#fff;color:#000;box-shadow:0 1px 3px rgba(0,0,0,.14)}
+/* Liquid glass */
+.glass{position:relative;isolation:isolate;background:linear-gradient(160deg,rgba(255,255,255,.36),rgba(255,255,255,.12) 55%,rgba(255,255,255,.22));-webkit-backdrop-filter:blur(9px) saturate(200%) brightness(1.06);backdrop-filter:blur(9px) saturate(200%) brightness(1.06);box-shadow:0 12px 30px -10px rgba(0,0,0,.25),0 2px 6px rgba(0,0,0,.06),inset 0 0 0 .5px rgba(255,255,255,.5),inset 3px 3px 6px -3px rgba(255,255,255,.95),inset -3px -3px 6px -3px rgba(255,255,255,.7),inset 0 0 14px rgba(255,255,255,.28)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;background:radial-gradient(120% 70% at 25% -10%,rgba(255,255,255,.55),rgba(255,255,255,0) 55%)}
+.glass::after{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;padding:1px;background:linear-gradient(135deg,#fff 0%,rgba(255,255,255,.2) 30%,rgba(255,255,255,0) 50%,rgba(255,255,255,.2) 70%,rgba(255,255,255,.9) 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.glass.tint{background:linear-gradient(160deg,rgba(40,140,255,.95),rgba(0,102,214,.9));color:#fff}
+.glass.tint.off{opacity:.4}
+.glass.sheet{background:rgba(246,246,249,.8);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%)}
+.round{width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;flex:none}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+/* Tab bar */
+#tabs{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 10px);display:flex;gap:12px;align-items:center;max-width:528px;margin:0 auto;z-index:10}
+#tabs nav{flex:1;height:62px;border-radius:31px;display:flex;align-items:center;justify-content:space-around;padding:0 6px}
+#tabs nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 12px;border-radius:24px;font-size:10px;font-weight:600;color:#3A3A3C}
+#tabs nav button.on{background:rgba(118,118,128,.16);color:#0066D6}
+#tabs .add{width:62px;height:62px;border-radius:31px;display:flex;align-items:center;justify-content:center;color:#0066D6}
+/* Sheet */
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .3s;z-index:20}
+#sheet{position:fixed;left:8px;right:8px;bottom:8px;top:calc(env(safe-area-inset-top) + 12px);max-width:560px;margin:0 auto;border-radius:40px;padding:8px 14px 24px;transform:translateY(110%);transition:transform .42s cubic-bezier(.2,.9,.25,1);z-index:21;overflow-y:auto;-webkit-overflow-scrolling:touch}
+body.sheet-open #scrim{opacity:1;pointer-events:auto}
+body.sheet-open #sheet{transform:none}
+.grab{width:36px;height:5px;border-radius:3px;background:#C7C7CC;margin:0 auto 8px}
+.field{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 16px;border-bottom:.5px solid #E5E5EA}
+.field:last-child{border-bottom:0}
+.field>span:first-child{flex:1}
+.field input,.field select{text-align:right;color:#3A3A3C}
+.stack{display:flex;flex-direction:column;gap:14px}
+.preview{background:#E8F1FD;border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px}
+.del{width:100%;height:48px;border-radius:16px;background:#fff;color:#C4281C;font-weight:600}
+.big{font-size:64px;font-weight:700;letter-spacing:-2px;line-height:1;font-variant-numeric:tabular-nums}
+.pop{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);transform:translate(-50%,-140%);transition:transform .45s cubic-bezier(.2,.9,.25,1);z-index:40;padding:12px 18px;border-radius:24px;font-size:15px;font-weight:600;max-width:calc(100% - 32px);text-align:center}
+#toast.show{transform:translate(-50%,0)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.cal .dow{font-size:12px;font-weight:600;color:#8E8E93;padding:4px 0}
+.cal button{height:50px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:16px}
+.cal button.t-up{background:#E3EEFC}.cal button.t-low{background:#FFEEDD}.cal button.t-ok{background:#E2F5E7}
+.cal button.today{color:#0066D6;font-weight:700;box-shadow:inset 0 0 0 2px #0066D6}
+.cal button.sel{background:#0066D6;color:#fff;font-weight:700;box-shadow:none}
+.dots{display:flex;gap:3px;height:8px;align-items:center}.dots i{width:8px;height:8px;border-radius:4px;display:block;box-shadow:0 0 0 1.5px #fff}
+.dots b{font-size:9px;font-weight:700;line-height:8px}
+.chart-dot{transition:r .2s}
+.switch{-webkit-appearance:none;appearance:none;position:relative;width:51px;height:31px;border-radius:16px;background:#E9E9EA;cursor:pointer;flex:none;margin:0;transition:background .25s}
+.switch::before{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16);transition:transform .25s cubic-bezier(.3,1.3,.6,1)}
+.switch:checked{background:#34C759}
+.switch:checked::before{transform:translateX(20px)}
+.switch:focus-visible{outline:2px solid #0066D6;outline-offset:2px}
+#ask{position:fixed;inset:0;z-index:60;display:none}
+#ask.show{display:block}
+#ask .bg{position:absolute;inset:0;background:rgba(0,0,0,.28);animation:fadein .25s}
+#ask .panel{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 8px);max-width:540px;margin:0 auto;display:flex;flex-direction:column;gap:8px;animation:slideup .35s cubic-bezier(.2,.9,.25,1)}
+#ask .grp{border-radius:22px;overflow:hidden;display:flex;flex-direction:column}
+#ask .head{padding:14px 16px 12px;text-align:center;font-size:13px;color:#6C6C70;border-bottom:.5px solid rgba(60,60,67,.2)}
+#ask .head b{display:block;color:#3A3A3C;margin-bottom:2px}
+#ask .grp button{height:56px;font-size:18px;color:#0066D6;border-bottom:.5px solid rgba(60,60,67,.2)}
+#ask .grp button:last-child{border-bottom:0}
+#ask .grp button.danger{color:#D70015}
+#ask .cancel{height:56px;border-radius:22px;background:#fff;font-size:18px;font-weight:600;color:#0066D6}
+@keyframes fadein{from{opacity:0}}@keyframes slideup{from{transform:translateY(110%)}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:50}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="tabs">
+  <nav class="glass" aria-label="Navigation">
+    <button data-act="tab" data-v="home" id="tab-home"><svg width="24" height="22" viewBox="0 0 24 22" aria-hidden="true"><path d="M3 10l9-7 9 7v10h-6v-6H9v6H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Bulletin</button>
+    <button data-act="tab" data-v="cal" id="tab-cal"><svg width="24" height="22" viewBox="0 0 24 22" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 9h18M8 2v4M16 2v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Calendrier</button>
+    <button data-act="tab" data-v="settings" id="tab-settings"><svg width="24" height="22" viewBox="0 0 24 22" aria-hidden="true"><path d="M4 6h16M4 11h16M4 16h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Réglages</button>
+  </nav>
+  <button class="glass add" data-act="add" aria-label="Ajouter une note"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+</div>
+<div id="scrim" data-act="close"></div>
+<div id="sheet" class="glass sheet" role="dialog" aria-modal="true" aria-label="Note"></div>
+<div id="toast" class="glass" role="status"></div>
+<div id="ask" role="dialog" aria-modal="true"></div>
+<canvas id="fx"></canvas>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+
+<script>
+/*CALC_START*/
+const SUBJECTS = [
+  ['fr','Français'],['de','Allemand'],['en','Anglais'],['math','Maths'],['info','Informatique'],
+  ['chim','Chimie'],['bio','Biologie'],['phys','Physique'],['hist','Histoire'],['eco','Économie et droit'],['mus','Musique']
+];
+const SUBJ_NAME = Object.fromEntries(SUBJECTS);
+const TYPE_NAME = { TS: 'Test significatif', TA: 'Test assimilé', Triolet: 'Triolet', TP: 'Travaux pratiques' };
+// Les 11 disciplines du bulletin
+const VIEWS = [
+  ['fr','Français'],['de','Allemand'],['en','Anglais'],['math','Maths'],['info','Informatique'],
+  ['chimDF','Chimie'],['phys','Physique'],['hist','Histoire'],['eco','Économie et droit'],['mus','Musique'],['os','Option spécifique']
+];
+const VIEW_NAME = Object.fromEntries(VIEWS);
+const MAIN_MIN = 16, GLOBAL_MIN = 44, MAX_LOW = 4;
+
+const round05 = (x) => Math.round(x * 2 + 1e-9) / 2;
+const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+const tpNote = (pts, tot) => (pts / tot) * 5 + 1;
+const byDate = (a, b) => (a.date || '9999').localeCompare(b.date || '9999') || (a.created || 0) - (b.created || 0);
+
+// Une "case" de notes -> liste d'éléments qui comptent chacun comme 1 TS
+function bucket(grades, tpGrouped) {
+  const items = []; let provisional = false;
+  const of = (t) => grades.filter((g) => g.type === t);
+  of('TS').forEach((g) => items.push(g.value));
+  const ta = of('TA'); if (ta.length) items.push(mean(ta.map((g) => g.value)));
+  const tri = of('Triolet').slice().sort(byDate);
+  for (let i = 0; i < tri.length; i += 3) {
+    const chunk = tri.slice(i, i + 3);
+    if (chunk.length < 3) provisional = true;
+    items.push(mean(chunk.map((g) => g.value)));
+  }
+  const tp = of('TP');
+  if (tp.length) { if (tpGrouped) items.push(mean(tp.map((g) => g.value))); else tp.forEach((g) => items.push(g.value)); }
+  return items.length ? { exact: mean(items), provisional, count: grades.length } : null;
+}
+
+function viewOf(g) {
+  if (g.subject === 'chim') return g.domain === 'OS' ? 'os' : 'chimDF';
+  if (g.subject === 'bio') return 'os';
+  return g.subject;
+}
+
+function viewAvg(view, grades) {
+  if (view === 'os') {
+    const b = bucket(grades.filter((g) => g.subject === 'bio'), true);
+    const c = bucket(grades.filter((g) => g.subject === 'chim' && g.domain === 'OS'), false);
+    if (!b && !c) return null;
+    const exact = b && c ? 0.6 * b.exact + 0.4 * c.exact : (b || c).exact;
+    return { exact, rounded: round05(exact), provisional: !!((b && b.provisional) || (c && c.provisional)),
+      count: (b ? b.count : 0) + (c ? c.count : 0), bio: b, chim: c };
+  }
+  const r = bucket(grades.filter((g) => viewOf(g) === view), false);
+  return r ? { ...r, rounded: round05(r.exact) } : null;
+}
+
+function summary(grades) {
+  const v = {}; VIEWS.forEach(([id]) => { v[id] = viewAvg(id, grades); });
+  const R = (id) => (v[id] ? v[id].rounded : null);
+  const langs = [R('de'), R('en')].filter((x) => x !== null);
+  const mainParts = [R('fr'), langs.length ? mean(langs) : null, R('math'), R('os')];
+  const mainDone = mainParts.filter((x) => x !== null);
+  const glob = VIEWS.map(([id]) => R(id)).filter((x) => x !== null);
+  return {
+    views: v,
+    main: mainDone.reduce((s, x) => s + x, 0), mainCount: mainDone.length,
+    global: glob.reduce((s, x) => s + x, 0), globalCount: glob.length,
+    low: glob.filter((x) => x < 4).length
+  };
+}
+
+// Note minimale à faire pour monter au demi-point supérieur
+function target(view, grades, proto) {
+  const cur = viewAvg(view, grades);
+  if (!cur || cur.rounded >= 6) return null;
+  const goal = cur.rounded + 0.5;
+  for (let k = 10; k <= 60; k++) {
+    const x = k / 10;
+    const r = viewAvg(view, grades.concat([{ ...proto, value: x, date: '9999-12-31', created: Infinity }]));
+    if (r && r.rounded >= goal) return { need: x, goal };
+  }
+  return { need: null, goal };
+}
+/*CALC_END*/
+
+// ---------- État ----------
+const KEY = 'notes-app-v1';
+let S = load();
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.grades) { s.upcoming = s.upcoming || []; return s; } } catch (e) {}
+  return { sems: [{ id: 's1', name: 'Semestre 1' }], cur: 's1', grades: [], upcoming: [], anim: true };
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+const semGrades = () => S.grades.filter((g) => g.sem === S.cur);
+
+let route = { page: 'home' };
+let form = null;
+let tgt = { type: 'TS', sub: 'bio' };
+let pending = null; // animation après enregistrement
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const f1 = (x) => (x === null || x === undefined ? '—' : (Math.round(x * 100) / 100).toFixed(1));
+const f2 = (x) => (Math.round(x * 100) / 100).toString();
+const cls = (x) => (x === null || x === undefined ? 'none' : x < 4 ? 'low' : 'ok');
+const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const fdate = (d) => { if (!d) return 'Sans date'; const [y, m, j] = d.split('-'); return `${+j} ${MONTHS[+m - 1]}`; };
+const chev = '<svg class="chev" viewBox="0 0 8 13" aria-hidden="true"><path d="M1.5 1.5l5 5-5 5" fill="none" stroke="#C7C7CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+// ---------- Rendu ----------
+function render() {
+  $('#tab-home').classList.toggle('on', route.page === 'home' || route.page === 'view');
+  $('#tab-cal').classList.toggle('on', route.page === 'cal');
+  $('#tab-settings').classList.toggle('on', route.page === 'settings');
+  $('#app').innerHTML = route.page === 'home' ? homeHTML() : route.page === 'view' ? viewHTML(route.view) : route.page === 'cal' ? calHTML() : settingsHTML();
+  if (pending) runPending();
+}
+
+function homeHTML() {
+  const s = summary(semGrades());
+  const mainOk = s.main >= MAIN_MIN, globOk = s.global >= GLOBAL_MIN;
+  const semOpts = S.sems.map((x) => `<option value="${x.id}" ${x.id === S.cur ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
+  const rows = VIEWS.map(([id, name]) => {
+    const a = s.views[id];
+    return `<button class="row" data-act="open" data-v="${id}"><span style="flex:1">${name}</span>
+      <span class="muted" style="font-size:13px">${a ? a.count + (a.count > 1 ? ' notes' : ' note') : ''}</span>
+      <span class="pill ${cls(a && a.rounded)}" id="pill-${id}">${a ? f1(a.rounded) : '—'}</span>${chev}</button>`;
+  }).join('');
+  return `
+  <label class="cap" style="display:inline-flex;align-items:center;gap:4px;padding:0 4px">
+    <select id="semSel" class="cap" aria-label="Semestre" style="font-size:13px;font-weight:600;color:#6C6C70;text-transform:uppercase;-webkit-appearance:none;appearance:none">${semOpts}</select>
+    <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="#6C6C70" stroke-width="1.6" stroke-linecap="round"/></svg>
+  </label>
+  <h1 style="padding:0 4px">Bulletin</h1>
+  <div class="card" style="margin-top:16px;display:flex;flex-direction:column;gap:12px">
+    <div class="top"><b style="font-size:15px">Groupe principal</b>
+      <span style="font-size:13px;font-weight:600" class="${s.mainCount ? (mainOk ? 'ok' : 'low') : 'muted'}">${s.mainCount < 4 ? s.mainCount + '/4 notées' : mainOk ? 'Réussi' : 'Insuffisant'}</span></div>
+    <div style="display:flex;align-items:baseline;gap:6px"><span id="mainNum" style="font-size:44px;font-weight:700;letter-spacing:-1px;line-height:1">${f1(s.main)}</span><span class="muted" style="font-size:15px">/ ${MAIN_MIN} pts min.</span></div>
+    <div class="bar"><i style="width:${Math.min(100, (s.main / 24) * 100)}%;background:${mainOk || !s.mainCount ? '#34C759' : '#FF9500'}"></i><b style="left:${(MAIN_MIN / 24) * 100}%"></b></div>
+    <div class="muted" style="font-size:12px">Français · Allemand/Anglais · Maths · Option spécifique</div>
+  </div>
+  <div class="tiles">
+    <div class="card" style="padding:14px 16px"><div class="muted" style="font-size:13px">Total global</div>
+      <div><span id="globNum" style="font-size:28px;font-weight:700" class="${s.globalCount && !globOk ? 'low' : ''}">${f1(s.global)}</span> <span class="muted" style="font-size:13px">/ ${GLOBAL_MIN} min.</span></div>
+      <div class="muted" style="font-size:12px">${s.globalCount}/11 notées</div></div>
+    <div class="card" style="padding:14px 16px"><div class="muted" style="font-size:13px">Insuffisances</div>
+      <div><span style="font-size:28px;font-weight:700" class="${s.low ? 'low' : 'ok'}">${s.low}</span> <span class="muted" style="font-size:13px">/ ${MAX_LOW} max.</span></div>
+      <div class="muted" style="font-size:12px">moyennes sous 4</div></div>
+  </div>
+  ${chartHTML()}
+  <div class="sec cap">Matières</div>
+  <div class="list">${rows}</div>
+  ${S.grades.length ? '' : '<p class="muted" style="text-align:center;font-size:14px;margin-top:20px">Appuie sur + pour ajouter ta première note.</p>'}`;
+}
+
+function gradeRow(g) {
+  const meta = [fdate(g.date), g.type + (g.subject === 'chim' ? ' ' + g.domain : g.subject === 'bio' ? ' bio' : ''), g.type === 'TP' && g.tot ? `${f2(g.pts)}/${f2(g.tot)} pts` : ''].filter(Boolean).join(' · ');
+  return `<button class="row" data-act="edit" data-v="${g.id}" style="min-height:58px">
+    <span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(g.title) || TYPE_NAME[g.type]}</span><span class="muted" style="font-size:13px">${meta}</span></span>
+    <b style="font-size:17px" class="${g.value < 4 ? 'low' : 'ok'}">${f2(g.value)}</b></button>`;
+}
+
+function section(title, right, list) {
+  if (!list.length) return '';
+  return `<div class="sec cap"><span>${title}</span><span>${right || ''}</span></div><div class="list">${list.sort(byDate).reverse().map(gradeRow).join('')}</div>`;
+}
+
+function sectionsFor(grades, label, tpGrouped) {
+  const of = (t) => grades.filter((g) => g.type === t);
+  const ta = of('TA'), tri = of('Triolet'), tp = of('TP');
+  const p = label ? label + ' · ' : '';
+  return section(p + 'Tests significatifs', '', of('TS')) +
+    section(p + 'Tests assimilés', ta.length ? 'moy. ' + f1(mean(ta.map((g) => g.value))) + ' = 1 TS' : '', ta) +
+    section(p + 'Triolets', tri.length % 3 ? tri.length % 3 + '/3 · provisoire' : '3 = 1 TS', tri) +
+    section(p + 'Travaux pratiques', tp.length && tpGrouped ? 'moy. ' + f1(mean(tp.map((g) => g.value))) + ' = 1 note' : '', tp);
+}
+
+function viewHTML(view) {
+  const gs = semGrades();
+  const a = viewAvg(view, gs);
+  const vg = gs.filter((g) => viewOf(g) === view);
+  // carte "note à viser"
+  let card = '';
+  if (a && a.rounded < 6) {
+    const isOS = view === 'os', canTP = isOS || view === 'chimDF';
+    const types = ['TS', 'TA', 'Triolet'].concat(canTP ? ['TP'] : []);
+    if (!types.includes(tgt.type)) tgt.type = 'TS';
+    const subject = isOS ? (tgt.sub === 'bio' ? 'bio' : 'chim') : view === 'chimDF' ? 'chim' : view;
+    const t = target(view, gs, { subject, domain: subject === 'chim' ? (isOS ? 'OS' : 'DF') : undefined, type: tgt.type });
+    const label = { TS: 'au prochain TS', TA: 'au prochain TA', Triolet: 'au prochain triolet', TP: 'au prochain TP' }[tgt.type];
+    card = `<div class="card" style="margin-top:18px;display:flex;flex-direction:column;gap:12px;padding:16px">
+      <div style="display:flex;align-items:center;gap:8px"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="#0066D6" stroke-width="2"/><circle cx="10" cy="10" r="3.5" fill="none" stroke="#0066D6" stroke-width="2"/></svg><b style="font-size:15px">Note à viser</b></div>
+      ${isOS ? `<div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))">${['bio', 'chim'].map((k) => `<button data-act="tsub" data-v="${k}" class="${tgt.sub === k ? 'on' : ''}">${k === 'bio' ? 'Biologie (3/5)' : 'Chimie (2/5)'}</button>`).join('')}</div>` : ''}
+      <div class="seg" style="grid-template-columns:repeat(${types.length},minmax(0,1fr))">${types.map((k) => `<button data-act="ttype" data-v="${k}" class="${tgt.type === k ? 'on' : ''}">${k}</button>`).join('')}</div>
+      <div style="display:flex;align-items:center;gap:14px">
+        <div style="font-size:40px;font-weight:700;letter-spacing:-1px;min-width:76px" class="blue">${t && t.need !== null ? t.need.toFixed(1) : '—'}</div>
+        <div style="font-size:14px;line-height:1.35;color:#3A3A3C">${t && t.need !== null ? `minimum ${label} pour passer ta moyenne à <b>${t.goal.toFixed(1)}</b>` : `Pas atteignable en un seul test : il faudra plusieurs bonnes notes pour monter à ${t ? t.goal.toFixed(1) : ''}.`}</div>
+      </div></div>`;
+  }
+  let lists;
+  if (view === 'os') {
+    lists = sectionsFor(vg.filter((g) => g.subject === 'bio'), 'Bio', true) + sectionsFor(vg.filter((g) => g.subject === 'chim'), 'Chimie', false);
+  } else lists = sectionsFor(vg, '', false);
+  const osLine = view === 'os' && a ? `<div class="muted" style="font-size:13px">Bio ${a.bio ? f2(a.bio.exact) : '—'} × 3/5 + Chimie ${a.chim ? f2(a.chim.exact) : '—'} × 2/5</div>` : '';
+  return `
+  <div class="top">
+    <button class="glass round" data-act="tab" data-v="home" aria-label="Retour"><svg width="11" height="18" viewBox="0 0 11 18" aria-hidden="true"><path d="M9 2L2 9l7 7" fill="none" stroke="#1C1C1E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <b style="font-size:17px">${VIEW_NAME[view]}</b>
+    <button class="glass round" data-act="add" data-v="${view}" aria-label="Ajouter une note"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v14M2 9h14" stroke="#0066D6" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  </div>
+  <div style="margin-top:18px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center">
+    <div class="big ${a ? (a.rounded < 4 ? 'low' : 'ok') : 'muted'}" id="bigAvg">${a ? f1(a.rounded) : '—'}</div>
+    <div class="muted" style="font-size:14px">${a ? `Moyenne exacte ${f2(a.exact)} · arrondie au 0.5${a.provisional ? ' · provisoire' : ''}` : 'Pas encore de note'}</div>
+    ${osLine}
+  </div>
+  ${card}
+  ${lists || '<p class="muted" style="text-align:center;margin-top:30px">Aucune note pour l’instant.</p>'}`;
+}
+
+function settingsHTML() {
+  return `<h1 style="padding:0 4px;margin-bottom:16px">Réglages</h1>
+  <div class="list">
+    <label class="field"><span>Animations et confettis</span><input type="checkbox" role="switch" class="switch" id="animChk" ${S.anim ? 'checked' : ''}></label>
+  </div>
+  <div class="sec cap">Semestres</div>
+  <div class="list">
+    ${S.sems.map((x) => `<button class="field" data-act="semopt" data-v="${x.id}" style="width:100%;text-align:left"><span>${esc(x.name)}</span><span class="muted" style="font-size:14px">${S.grades.filter((g) => g.sem === x.id).length} notes${x.id === S.cur ? ' · actuel' : ''}</span>${chev}</button>`).join('')}
+    <button class="field blue" data-act="newsem" style="width:100%;text-align:left">Nouveau semestre</button>
+  </div>
+  <div class="sec cap">Sauvegarde</div>
+  <div class="list">
+    <button class="field blue" data-act="export" style="width:100%;text-align:left">Exporter mes notes</button>
+    <button class="field blue" data-act="import" style="width:100%;text-align:left">Importer une sauvegarde</button>
+  </div>
+  <p class="muted" style="font-size:13px;padding:0 4px;line-height:1.4">Tes notes restent uniquement sur cet iPhone. Exporte une sauvegarde de temps en temps (dans Fichiers ou iCloud Drive) pour ne rien perdre.</p>
+  <div class="list" style="margin-top:22px"><button class="field" data-act="wipe" style="width:100%;text-align:left;color:#C4281C">Tout effacer</button></div>`;
+}
+
+// ---------- Graphique ----------
+let chartView = 'all';
+function chartHTML() {
+  const all = semGrades();
+  const dated = all.filter((g) => g.date).sort(byDate);
+  const pts = chartView === 'all' ? dated : dated.filter((g) => viewOf(g) === chartView);
+  const opts = [['all', 'Moyenne générale']].concat(VIEWS).map(([id, n]) => `<option value="${id}" ${id === chartView ? 'selected' : ''}>${n}</option>`).join('');
+  const head = `<div class="top"><b style="font-size:15px">Évolution</b>
+    <label style="display:flex;align-items:center;gap:4px"><select id="chartSel" aria-label="Courbe affichée" class="blue" style="font-size:14px;font-weight:600;text-align:right;-webkit-appearance:none;appearance:none">${opts}</select>
+    <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="#0066D6" stroke-width="1.6" stroke-linecap="round"/></svg></label></div>`;
+  if (pts.length < 2) return `<div class="card" style="margin-top:12px;display:flex;flex-direction:column;gap:10px">${head}
+    <p class="muted" style="margin:0;font-size:14px">Ajoute au moins deux notes avec une date pour voir ta courbe.</p></div>`;
+  const W = 340, H = 190, L = 26, R = 10, T = 10, B = 26;
+  const t = (d) => Date.parse(d + 'T12:00:00');
+  const t0 = t(pts[0].date), t1 = Math.max(t(pts[pts.length - 1].date), t0 + 864e5);
+  const X = (d) => L + ((t(d) - t0) / (t1 - t0)) * (W - L - R);
+  const Y = (v) => T + ((6 - v) / 5) * (H - T - B);
+  const dates = [...new Set(pts.map((g) => g.date))];
+  const line = [];
+  dates.forEach((d) => {
+    const upTo = all.filter((g) => g.date && g.date <= d);
+    let v = null;
+    if (chartView === 'all') { const s = summary(upTo); v = s.globalCount ? s.global / s.globalCount : null; }
+    else { const a = viewAvg(chartView, upTo); v = a ? a.rounded : null; }
+    if (v !== null) line.push([X(d), Y(v), v]);
+  });
+  const grid = [1, 2, 3, 4, 5, 6].map((v) => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 4 ? '#AEAEB2' : '#EEEEF0'}" stroke-width="1" ${v === 4 ? 'stroke-dasharray="4 4"' : ''}/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="#8E8E93">${v}</text>`).join('');
+  const dots = pts.map((g) => `<circle cx="${X(g.date).toFixed(1)}" cy="${Y(g.value).toFixed(1)}" r="4" fill="${g.value < 4 ? '#FF9500' : '#34C759'}" stroke="#fff" stroke-width="1.5"><title>${esc(VIEW_NAME[viewOf(g)])} · ${f2(g.value)} · ${fdate(g.date)}</title></circle>`).join('');
+  const path = line.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  const last = line[line.length - 1];
+  return `<div class="card" style="margin-top:12px;display:flex;flex-direction:column;gap:8px;padding:16px">${head}
+    <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Évolution des notes et de la moyenne">
+      ${grid}
+      <path d="${path}" fill="none" stroke="#0066D6" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+      ${dots}
+      ${last ? `<circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="5" fill="#0066D6" stroke="#fff" stroke-width="2"/>` : ''}
+      <text x="${L}" y="${H - 6}" font-size="11" fill="#8E8E93">${fdate(pts[0].date)}</text>
+      <text x="${W - R}" y="${H - 6}" font-size="11" fill="#8E8E93" text-anchor="end">${fdate(pts[pts.length - 1].date)}</text>
+    </svg>
+    <div class="muted" style="display:flex;gap:14px;font-size:12px;align-items:center;flex-wrap:wrap">
+      <span style="display:flex;align-items:center;gap:5px"><i style="width:14px;height:3px;border-radius:2px;background:#0066D6;display:block"></i>${chartView === 'all' ? 'Moyenne générale' : 'Moyenne'}${last ? ' : ' + f2(last[2]) : ''}</span>
+      <span style="display:flex;align-items:center;gap:5px"><i style="width:8px;height:8px;border-radius:4px;background:#34C759;display:block"></i>Notes</span>
+      ${dated.length < all.length ? `<span>${all.length - dated.length} sans date non affichée${all.length - dated.length > 1 ? 's' : ''}</span>` : ''}
+    </div></div>`;
+}
+
+// ---------- Calendrier ----------
+const pad = (n) => String(n).padStart(2, '0');
+const isoOf = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const todayISO = () => isoOf(new Date());
+const dayDiff = (iso) => Math.round((Date.parse(iso + 'T12:00:00') - Date.parse(todayISO() + 'T12:00:00')) / 864e5);
+const MONTHS_L = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+const DAYS_L = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+const fdateLong = (iso) => { const d = new Date(iso + 'T12:00:00'); return `${DAYS_L[d.getDay()]} ${d.getDate()} ${MONTHS_L[d.getMonth()].toLowerCase()}`; };
+let cal = (() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth(), sel: todayISO() }; })();
+const subjLabel = (x) => SUBJ_NAME[x.subject] + (x.subject === 'chim' ? ' ' + (x.domain || 'DF') : x.subject === 'bio' ? ' OS' : '');
+
+function impact(g) {
+  const view = viewOf(g), same = S.grades.filter((x) => x.sem === g.sem);
+  const withG = viewAvg(view, same), without = viewAvg(view, same.filter((x) => x.id !== g.id));
+  if (!withG || !without) return null;
+  return withG.exact - without.exact;
+}
+function calGradeRow(g) {
+  const d = impact(g);
+  const up = d !== null && d > 0.0001, down = d !== null && d < -0.0001;
+  const arrow = d === null
+    ? '<span class="muted" style="font-size:12px;min-width:52px;text-align:center;white-space:nowrap">1re note</span>'
+    : `<span style="display:flex;flex-direction:column;align-items:center;width:44px;color:${up ? '#1E9E3E' : down ? '#D70015' : '#8E8E93'}" aria-label="${up ? 'fait monter' : down ? 'fait baisser' : 'ne change pas'} la moyenne">
+        ${up || down ? `<svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><path d="${up ? 'M2 8l5-5 5 5' : 'M2 2l5 5 5-5'}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>` : '<b style="font-size:14px">=</b>'}
+        <span style="font-size:11px;font-weight:600">${up ? '+' : ''}${(Math.round(d * 100) / 100).toFixed(2)}</span></span>`;
+  return `<button class="row" data-act="edit" data-v="${g.id}" style="min-height:62px">
+    <span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0">
+      <b style="font-size:16px;font-weight:600">${esc(VIEW_NAME[viewOf(g)])}</b>
+      <span class="muted" style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${g.title ? esc(g.title) + ' · ' + g.type : TYPE_NAME[g.type]}${g.type === 'TP' && g.tot ? ` · ${f2(g.pts)}/${f2(g.tot)} pts` : ''}</span></span>
+    ${arrow}
+    <b style="font-size:20px;min-width:40px;text-align:right" class="${g.value < 4 ? 'low' : 'ok'}">${f2(g.value)}</b></button>`;
+}
+function upRow(u) {
+  const n = dayDiff(u.date);
+  const right = n < 0 ? '<b class="blue" style="font-size:14px">Entrer la note</b>' : `<span class="muted" style="font-size:14px">${n === 0 ? 'Aujourd’hui' : n === 1 ? 'Demain' : 'Dans ' + n + ' j'}</span>`;
+  return `<button class="row" data-act="${n < 0 ? 'upgrade' : 'upedit'}" data-v="${u.id}" style="min-height:58px">
+    <i style="width:10px;height:10px;border-radius:5px;background:#0066D6;display:block;flex:none"></i>
+    <span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(u.title) || TYPE_NAME[u.type]}</span><span class="muted" style="font-size:13px">${subjLabel(u)} · ${u.type} · ${fdate(u.date)}</span></span>
+    ${right}${chev}</button>`;
+}
+
+function calHTML() {
+  const today = todayISO(), { y, m, sel } = cal;
+  const offset = (new Date(y, m, 1).getDay() + 6) % 7, nDays = new Date(y, m + 1, 0).getDate();
+  const byDay = {};
+  S.grades.forEach((g) => { if (g.date) (byDay[g.date] = byDay[g.date] || { g: [], u: [] }).g.push(g); });
+  S.upcoming.forEach((u) => { (byDay[u.date] = byDay[u.date] || { g: [], u: [] }).u.push(u); });
+  let cells = ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d) => `<div class="dow">${d}</div>`).join('');
+  for (let i = 0; i < offset; i++) cells += '<div></div>';
+  for (let d = 1; d <= nDays; d++) {
+    const iso = `${y}-${pad(m + 1)}-${pad(d)}`, e = byDay[iso];
+    const cols = e ? e.u.map(() => '#0066D6').concat(e.g.map((g) => (g.value < 4 ? '#FF8A00' : '#28B04A'))) : [];
+    const dots = cols.slice(0, 3).map((c) => `<i style="background:${iso === sel ? '#fff' : c};${iso === sel ? 'box-shadow:none' : ''}"></i>`).join('') + (cols.length > 3 ? `<b>+${cols.length - 3}</b>` : '');
+    const tint = !e ? '' : e.u.length ? 't-up' : e.g.some((g) => g.value < 4) ? 't-low' : 't-ok';
+    cells += `<button data-act="day" data-v="${iso}" class="${iso === sel ? 'sel' : (tint + (iso === today ? ' today' : ''))}" aria-label="${fdateLong(iso)}${e ? ', ' + (e.u.length + e.g.length) + ' test(s)' : ''}">${d}<span class="dots">${dots}</span></button>`;
+  }
+  const e = byDay[sel] || { g: [], u: [] };
+  const dayList = e.u.length || e.g.length
+    ? `<div class="list">${e.u.map(upRow).join('')}${e.g.map(calGradeRow).join('')}</div>`
+    : `<p class="muted" style="margin:0 4px;font-size:14px">Rien ce jour-là.</p>`;
+  const late = S.upcoming.filter((u) => u.date < today).sort(byDate);
+  const next = S.upcoming.filter((u) => u.date >= today).sort(byDate).slice(0, 8);
+  return `
+  <div class="top"><h1 style="padding:0 4px">Calendrier</h1>
+    <button class="glass round" data-act="addup" aria-label="Ajouter un test à venir"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v14M2 9h14" stroke="#0066D6" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+  <div class="card" style="margin-top:14px;padding:12px 10px 8px">
+    <div class="top" style="padding:0 4px 6px">
+      <button class="round" data-act="month" data-v="-1" aria-label="Mois précédent"><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2L2 8l6 6" fill="none" stroke="#0066D6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <b style="font-size:17px">${MONTHS_L[m]} ${y}</b>
+      <button class="round" data-act="month" data-v="1" aria-label="Mois suivant"><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2l6 6-6 6" fill="none" stroke="#0066D6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <div class="cal">${cells}</div>
+    <div class="muted" style="display:flex;gap:14px;justify-content:center;font-size:12px;padding:8px 0 2px">
+      <span style="display:flex;align-items:center;gap:5px"><i style="width:8px;height:8px;border-radius:4px;background:#0066D6;display:block"></i>À venir</span>
+      <span style="display:flex;align-items:center;gap:5px"><i style="width:8px;height:8px;border-radius:4px;background:#28B04A;display:block"></i>Note ≥ 4</span>
+      <span style="display:flex;align-items:center;gap:5px"><i style="width:8px;height:8px;border-radius:4px;background:#FF8A00;display:block"></i>Note &lt; 4</span>
+    </div>
+  </div>
+  <div class="sec cap" style="text-transform:none;font-size:15px;color:#000"><span>${fdateLong(sel).replace(/^./, (c) => c.toUpperCase())}</span></div>
+  ${dayList}
+  ${late.length ? `<div class="sec cap"><span>À noter</span><span>test passé, note à entrer</span></div><div class="list">${late.map(upRow).join('')}</div>` : ''}
+  <div class="sec cap"><span>Prochains tests</span></div>
+  ${next.length ? `<div class="list">${next.map(upRow).join('')}</div>` : '<p class="muted" style="margin:0 4px;font-size:14px">Aucun test prévu. Appuie sur + en haut pour en ajouter un.</p>'}`;
+}
+
+// ---------- Feuille d'ajout ----------
+function openSheet(g, presetView, kind) {
+  if (kind === 'upcoming') form = g ? { ...g, kind } : { kind, id: null, subject: 'fr', domain: 'DF', type: 'TS', title: '', date: cal.sel >= todayISO() ? cal.sel : '' };
+  else if (kind === 'fromUp') form = { kind: 'grade', id: null, subject: g.subject, domain: g.domain || 'DF', type: g.type, title: g.title, date: g.date, value: '', pts: '', tot: '', fromUp: g.id };
+  else if (g) form = { ...g, kind: 'grade' };
+  else {
+    const map = { chimDF: ['chim', 'DF'], os: ['bio', 'OS'] };
+    const [subject, domain] = map[presetView] || [presetView && SUBJ_NAME[presetView] ? presetView : 'fr', 'DF'];
+    form = { kind: 'grade', id: null, subject, domain, type: 'TS', title: '', date: '', value: '', pts: '', tot: '' };
+  }
+  renderSheet();
+  document.body.classList.add('sheet-open');
+}
+function closeSheet() { document.body.classList.remove('sheet-open'); }
+
+function formValue() {
+  if (form.type === 'TP') {
+    const p = parseFloat(String(form.pts).replace(',', '.')), t = parseFloat(String(form.tot).replace(',', '.'));
+    if (!(t > 0) || !(p >= 0) || p > t) return null;
+    return Math.round(tpNote(p, t) * 100) / 100;
+  }
+  const v = parseFloat(String(form.value).replace(',', '.'));
+  return v >= 1 && v <= 6 ? v : null;
+}
+function formGrade() {
+  const v = formValue(); if (v === null) return null;
+  const g = { id: form.id || 'g' + Date.now() + Math.random().toString(36).slice(2, 6), sem: form.sem || S.cur,
+    subject: form.subject, type: form.type, title: (form.title || '').trim(), date: form.date || '', value: v, created: form.created || Date.now() };
+  if (form.subject === 'chim') g.domain = form.domain; if (form.subject === 'bio') g.domain = 'OS';
+  if (form.type === 'TP') { g.pts = parseFloat(String(form.pts).replace(',', '.')); g.tot = parseFloat(String(form.tot).replace(',', '.')); }
+  return g;
+}
+function previewText() {
+  const g = formGrade();
+  const view = viewOf({ subject: form.subject, domain: form.subject === 'chim' ? form.domain : 'OS' });
+  const base = semGrades().filter((x) => x.id !== form.id);
+  const before = viewAvg(view, form.id ? semGrades() : base);
+  const after = g ? viewAvg(view, base.concat([g])) : null;
+  return { name: VIEW_NAME[view], txt: `${before ? f1(before.rounded) : '—'} → ${after ? f1(after.rounded) : '…'}` };
+}
+function renderSheet() {
+  const canTP = form.subject === 'chim' || form.subject === 'bio';
+  if (!canTP && form.type === 'TP') form.type = 'TS';
+  const types = ['TS', 'TA', 'Triolet'].concat(canTP ? ['TP'] : []);
+  const isUp = form.kind === 'upcoming';
+  const pv = isUp ? null : previewText(); const valid = isUp ? !!form.date : formValue() !== null;
+  $('#sheet').innerHTML = `
+  <div class="grab"></div>
+  <div class="stack">
+    <div class="top" style="height:44px">
+      <button class="glass round" data-act="close" aria-label="Annuler"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="#1C1C1E" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      <b style="font-size:17px">${isUp ? (form.id ? 'Modifier le test' : 'Test à venir') : form.id ? 'Modifier la note' : 'Nouvelle note'}</b>
+      <button class="glass round tint ${valid ? '' : 'off'}" id="saveBtn" data-act="save" aria-label="Enregistrer"><svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true"><path d="M2 7.5l4.5 4.5L16 2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <div class="list">
+      <label class="field"><span>Matière</span><select id="fSubject">${SUBJECTS.map(([id, n]) => `<option value="${id}" ${id === form.subject ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      ${form.subject === 'chim' ? `<div class="field"><span>Domaine</span><div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr));width:128px">${['DF', 'OS'].map((k) => `<button data-act="fdom" data-v="${k}" class="${form.domain === k ? 'on' : ''}">${k}</button>`).join('')}</div></div>` : ''}
+      ${form.subject === 'bio' ? `<div class="field"><span>Domaine</span><span class="muted">Option spécifique (3/5)</span></div>` : ''}
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <div class="cap" style="padding:0 4px">Type de test</div>
+      <div class="seg" style="grid-template-columns:repeat(${types.length},minmax(0,1fr));padding:3px;border-radius:12px;background:#E3E3E8">
+        ${types.map((k) => `<button data-act="ftype" data-v="${k}" class="${form.type === k ? 'on' : ''}" style="height:36px;font-size:14px">${k}</button>`).join('')}
+      </div>
+    </div>
+    <div class="list">
+      <label class="field"><span>Sujet</span><input id="fTitle" type="text" placeholder="optionnel" value="${esc(form.title)}" style="width:60%"></label>
+      <label class="field"><span>${isUp ? 'Date du test' : 'Date de l’évaluation'}</span><input id="fDate" type="date" value="${esc(form.date)}" style="min-width:120px;color:#0066D6"></label>
+    </div>
+    ${isUp ? `<p class="muted" style="margin:0 4px;font-size:13px;line-height:1.4">Le test apparaîtra dans le calendrier. Une fois la date passée, tu pourras entrer la note directement depuis le calendrier.</p>
+    ${form.id ? '<button class="del" data-act="delete">Supprimer le test</button>' : ''}` : `
+    ${form.type === 'TP' ? `<div class="list">
+      <label class="field"><span>Points obtenus</span><input id="fPts" inputmode="decimal" placeholder="ex. 18" value="${esc(form.pts)}" style="width:90px;font-weight:600"></label>
+      <label class="field"><span>Points totaux</span><input id="fTot" inputmode="decimal" placeholder="ex. 24" value="${esc(form.tot)}" style="width:90px;font-weight:600"></label>
+      <div class="field"><span class="muted" style="font-size:14px">pts ÷ total × 5 + 1</span><b id="tpOut" class="blue" style="font-size:24px">${formValue() !== null ? f2(formValue()) : '—'}</b></div>
+    </div>` : `<div class="list"><label class="field" style="min-height:64px"><span>Note</span><input id="fValue" inputmode="decimal" placeholder="1 à 6" value="${esc(form.value)}" style="width:100px;font-size:28px;font-weight:700;color:#000"></label></div>`}
+    <div class="preview"><div style="flex:1"><div style="font-size:13px;color:#3A3A3C">Effet sur la moyenne</div><b id="pvName">${pv.name}</b></div><b id="pvTxt" class="blue" style="font-size:20px">${pv.txt}</b></div>
+    ${form.id ? '<button class="del" data-act="delete">Supprimer la note</button>' : ''}`}
+  </div>`;
+}
+function refreshPreview() {
+  if (form.kind === 'upcoming') { $('#saveBtn').classList.toggle('off', !form.date); return; }
+  const pv = previewText(); $('#pvTxt').textContent = pv.txt; $('#pvName').textContent = pv.name;
+  $('#saveBtn').classList.toggle('off', formValue() === null);
+  const o = $('#tpOut'); if (o) o.textContent = formValue() !== null ? f2(formValue()) : '—';
+}
+
+function saveUpcoming() {
+  if (!form.date) return;
+  const u = { id: form.id || 'u' + Date.now() + Math.random().toString(36).slice(2, 6), subject: form.subject, type: form.type, title: (form.title || '').trim(), date: form.date };
+  if (form.subject === 'chim') u.domain = form.domain; if (form.subject === 'bio') u.domain = 'OS';
+  const i = S.upcoming.findIndex((x) => x.id === u.id);
+  if (i >= 0) S.upcoming[i] = u; else S.upcoming.push(u);
+  save(); closeSheet();
+  const d = new Date(u.date + 'T12:00:00'); cal = { y: d.getFullYear(), m: d.getMonth(), sel: u.date };
+  route = { page: 'cal' }; render(); toast(i >= 0 ? 'Test modifié' : 'Test ajouté au calendrier');
+}
+function saveForm() {
+  if (form.kind === 'upcoming') return saveUpcoming();
+  const g = formGrade(); if (!g) return;
+  if (form.fromUp) S.upcoming = S.upcoming.filter((u) => u.id !== form.fromUp);
+  const before = summary(semGrades());
+  const i = S.grades.findIndex((x) => x.id === g.id);
+  if (i >= 0) S.grades[i] = g; else S.grades.push(g);
+  save();
+  const after = summary(semGrades());
+  const view = viewOf(g);
+  pending = { g, view, before, after };
+  closeSheet();
+  route = { page: 'view', view };
+  render();
+}
+
+// ---------- Animations ----------
+const motionOK = () => S.anim && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+function runPending() {
+  const { g, view, before, after } = pending; pending = null;
+  const b = before.views[view], a = after.views[view];
+  let msg = null, big = false;
+  if (b && a && a.rounded > b.rounded) {
+    countUp($('#bigAvg'), b.rounded, a.rounded);
+    msg = `${VIEW_NAME[view]} : ${f1(b.rounded)} → ${f1(a.rounded)} 📈`;
+    if (b.rounded < 4 && a.rounded >= 4) msg = `${VIEW_NAME[view]} repasse au-dessus de 4 ✓`;
+  }
+  if (before.main < MAIN_MIN && after.main >= MAIN_MIN && after.mainCount === 4) { msg = 'Groupe principal validé : 16 pts atteints !'; big = true; }
+  if (before.global < GLOBAL_MIN && after.global >= GLOBAL_MIN && after.globalCount === 11) { msg = 'Total global validé : 44 pts atteints !'; big = true; }
+  if (g.value >= 6) { big = true; msg = msg || 'Un 6 ! Bravo 🎉'; }
+  else if (g.value >= 5.5) { confetti(60); msg = msg || 'Superbe note !'; }
+  else if (g.value < 4 && !msg) msg = 'Pas grave, regarde la note à viser pour remonter.';
+  if (big) confetti(180);
+  if (msg) toast(msg);
+}
+function countUp(el, from, to) {
+  if (!el) return;
+  if (!motionOK()) { el.textContent = f1(to); return; }
+  const t0 = performance.now(), d = 800;
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = f1(Math.round((from + (to - from) * e) * 10) / 10);
+    if (k < 1) requestAnimationFrame(step); else { el.textContent = f1(to); el.classList.add('pop'); }
+  };
+  el.textContent = f1(from); requestAnimationFrame(step);
+}
+let toastT;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2800);
+}
+function confetti(n) {
+  if (!motionOK()) return;
+  const c = $('#fx'), dpr = devicePixelRatio || 1, W = innerWidth, H = innerHeight;
+  c.width = W * dpr; c.height = H * dpr; c.style.width = W + 'px'; c.style.height = H + 'px';
+  const x = c.getContext('2d'); x.scale(dpr, dpr);
+  const cols = ['#FF3B30', '#FF9500', '#FFCC00', '#34C759', '#007AFF', '#AF52DE', '#FF2D55', '#5AC8FA'];
+  const P = Array.from({ length: n }, () => ({
+    x: W / 2 + (Math.random() - .5) * 60, y: H * .35, vx: (Math.random() - .5) * 16, vy: -Math.random() * 16 - 6,
+    w: 6 + Math.random() * 6, h: 4 + Math.random() * 6, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: cols[Math.floor(Math.random() * 8)]
+  }));
+  const t0 = performance.now();
+  const frame = (t) => {
+    x.clearRect(0, 0, W, H);
+    const alive = t - t0 < 3200;
+    P.forEach((p) => { p.vy += .45; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 2))); x.restore(); });
+    if (alive) requestAnimationFrame(frame); else x.clearRect(0, 0, W, H);
+  };
+  requestAnimationFrame(frame);
+}
+
+// ---------- Menu d'options (remplace confirm) ----------
+let askActs = [];
+function ask(title, msg, acts) {
+  askActs = acts;
+  $('#ask').innerHTML = `<div class="bg" data-act="askno"></div><div class="panel">
+    <div class="grp glass sheet">${title || msg ? `<div class="head">${title ? `<b>${esc(title)}</b>` : ''}${esc(msg || '')}</div>` : ''}
+    ${acts.map((a, i) => `<button data-act="askdo" data-v="${i}" class="${a.danger ? 'danger' : ''}">${esc(a.label)}</button>`).join('')}</div>
+    <button class="cancel" data-act="askno">Annuler</button></div>`;
+  $('#ask').classList.add('show');
+}
+const closeAsk = () => $('#ask').classList.remove('show');
+
+// ---------- Événements ----------
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const act = el.dataset.act, v = el.dataset.v;
+  if (act === 'tab') { route = { page: v }; render(); scrollTo(0, 0); }
+  else if (act === 'open') { route = { page: 'view', view: v }; tgt = { type: 'TS', sub: 'bio' }; render(); scrollTo(0, 0); }
+  else if (act === 'add') openSheet(null, v || (route.page === 'view' ? route.view : null));
+  else if (act === 'edit') openSheet(S.grades.find((g) => g.id === v));
+  else if (act === 'close') closeSheet();
+  else if (act === 'save') saveForm();
+  else if (act === 'delete') {
+    const fid = form.id;
+    if (form.kind === 'upcoming') ask('', 'Ce test sera retiré du calendrier.', [{ label: 'Supprimer le test', danger: true, fn: () => { S.upcoming = S.upcoming.filter((u) => u.id !== fid); save(); closeSheet(); render(); } }]);
+    else ask('', 'Cette note sera supprimée définitivement.', [{ label: 'Supprimer la note', danger: true, fn: () => { S.grades = S.grades.filter((g) => g.id !== fid); save(); closeSheet(); render(); } }]);
+  }
+  else if (act === 'addup') openSheet(null, null, 'upcoming');
+  else if (act === 'upedit') openSheet(S.upcoming.find((u) => u.id === v), null, 'upcoming');
+  else if (act === 'upgrade') openSheet(S.upcoming.find((u) => u.id === v), null, 'fromUp');
+  else if (act === 'day') { cal.sel = v; render(); }
+  else if (act === 'month') { const d = new Date(cal.y, cal.m + Number(v), 1); cal.y = d.getFullYear(); cal.m = d.getMonth(); render(); }
+  else if (act === 'ftype') { form.type = v; renderSheet(); }
+  else if (act === 'fdom') { form.domain = v; renderSheet(); }
+  else if (act === 'ttype') { tgt.type = v; render(); }
+  else if (act === 'tsub') { tgt.sub = v; if (v === 'chim' && tgt.type === 'TP') tgt.type = 'TS'; render(); }
+  else if (act === 'newsem') { const id = 's' + Date.now(); let k = S.sems.length + 1; while (S.sems.some((x) => x.name === 'Semestre ' + k)) k++; S.sems.push({ id, name: 'Semestre ' + k }); S.cur = id; save(); toast('Nouveau semestre créé'); render(); }
+  else if (act === 'semopt') {
+    const sem = S.sems.find((x) => x.id === v); if (!sem) return;
+    const n = S.grades.filter((g) => g.sem === v).length, acts = [];
+    if (S.cur !== v) acts.push({ label: 'Afficher ce semestre', fn: () => { S.cur = v; save(); render(); toast(sem.name + ' affiché'); } });
+    if (S.sems.length > 1) acts.push({ label: 'Supprimer le semestre', danger: true, fn: () => {
+      S.sems = S.sems.filter((x) => x.id !== v); S.grades = S.grades.filter((g) => g.sem !== v);
+      if (S.cur === v) S.cur = S.sems[0].id;
+      save(); render(); toast('Semestre supprimé');
+    } });
+    ask(sem.name, S.sems.length > 1 ? (n ? `Supprimer ce semestre effacera aussi ses ${n} note${n > 1 ? 's' : ''}.` : 'Ce semestre ne contient aucune note.') : 'Il faut garder au moins un semestre.', acts);
+  }
+  else if (act === 'askno') closeAsk();
+  else if (act === 'askdo') { const a = askActs[+v]; closeAsk(); if (a) a.fn(); }
+  else if (act === 'export') exportData();
+  else if (act === 'import') $('#importFile').click();
+  else if (act === 'wipe') ask('Tout effacer ?', 'Toutes tes notes, semestres et tests seront supprimés définitivement.', [{ label: 'Tout effacer', danger: true, fn: () => { localStorage.removeItem(KEY); S = load(); render(); toast('Tout a été effacé'); } }]);
+});
+document.addEventListener('input', (e) => {
+  const id = e.target.id; if (!form) return;
+  const map = { fTitle: 'title', fDate: 'date', fValue: 'value', fPts: 'pts', fTot: 'tot' };
+  if (map[id]) { form[map[id]] = e.target.value; refreshPreview(); }
+});
+document.addEventListener('change', (e) => {
+  const id = e.target.id;
+  if (id === 'fSubject') { form.subject = e.target.value; if (form.subject !== 'chim') form.domain = form.subject === 'bio' ? 'OS' : 'DF'; renderSheet(); }
+  else if (id === 'fDate') { form.date = e.target.value; refreshPreview(); }
+  else if (id === 'chartSel') { chartView = e.target.value; render(); }
+  else if (id === 'semSel') { S.cur = e.target.value; save(); render(); }
+  else if (id === 'animChk') { S.anim = e.target.checked; save(); if (S.anim) confetti(60); }
+  else if (id === 'importFile') importData(e.target.files[0]);
+});
+let dl = null;
+try { if (window.claude && claude.use) claude.use('downloads').then((x) => { dl = x; }).catch(() => {}); } catch (e) {}
+function exportData() {
+  const name = 'notes-sauvegarde-' + todayISO() + '.json', json = JSON.stringify(S, null, 1);
+  if (dl) { dl.save({ filename: name, data: json }).then(() => toast('Sauvegarde exportée')).catch(() => toast('Export annulé')); return; }
+  const blob = new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'notes-sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function importData(file) {
+  if (!file) return;
+  file.text().then((txt) => {
+    const d = JSON.parse(txt);
+    if (!d || !Array.isArray(d.grades) || !Array.isArray(d.sems)) throw new Error();
+    d.upcoming = d.upcoming || [];
+    ask('Importer la sauvegarde ?', `${d.grades.length} notes trouvées. Elles remplaceront tes notes actuelles.`, [{ label: 'Importer', fn: () => { S = d; save(); route = { page: 'home' }; render(); toast('Sauvegarde importée'); } }]);
+  }).catch(() => toast('Ce fichier n’est pas une sauvegarde valide'));
+  $('#importFile').value = '';
+}
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+render();
+</script>
+</body>
+</html>
